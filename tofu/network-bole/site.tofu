@@ -28,7 +28,7 @@ module "site" {
     proxmox1       = { mac = "74:56:3c:e6:6c:bd", fixed_ip = "10.10.0.100", dns = "proxmox.nico" }
     proxmox2       = { mac = "98:fa:9b:82:61:fb", name = "proxmox2", fixed_ip = "10.10.0.101", dns = "node2.nico" }
     proxmox3       = { mac = "f8:75:a4:9b:85:fa", name = "proxmox3", fixed_ip = "10.10.0.103", dns = "node3.nico" }
-    pbs            = { mac = "98:fa:9b:82:6a:43", name = "pbs", fixed_ip = "10.10.0.105", dns = "pbs.nico" }
+    proxmox4       = { mac = "98:fa:9b:82:6a:43", name = "proxmox4", fixed_ip = "10.10.0.102", dns = "node4.nico" }
     minix          = { mac = "a0:1e:0b:14:af:39", fixed_ip = "10.10.0.201", dns = "minix.nico" }
     synology_nic2  = { mac = "90:09:d0:56:92:12", fixed_ip = "10.10.0.251", dns = "nas-2.nico" } # Garage S3 (tofu state backend)
     synology_nic1  = { mac = "90:09:d0:56:92:11", fixed_ip = "10.10.0.252", dns = "nas-1.nico" }

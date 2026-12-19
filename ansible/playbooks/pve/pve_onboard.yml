@@ -62,6 +62,22 @@
         group: root
         mode: 0440
 
+    - name: Verify vmbr0 is VLAN-aware on PVE nodes
+      when: "'pvenodes' in group_names"
+      block:
+        - name: Read /etc/network/interfaces
+          ansible.builtin.slurp:
+            src: /etc/network/interfaces
+          register: pve_interfaces
+
+        - name: Assert vmbr0 has bridge-vlan-aware enabled
+          ansible.builtin.assert:
+            that:
+              - "'bridge-vlan-aware yes' in (pve_interfaces.content | b64decode)"
+            fail_msg: >-
+              vmbr0 on {{ inventory_hostname }} is missing 'bridge-vlan-aware yes'.
+              Enable VLAN-aware on vmbr0 (bridge-vids 2-4094) in Proxmox before migrating vlan=1 containers here.
+
     - name: WOL setup for main proxmox node
       when: "has_gpu | default('no') == 'yes'"
       block:

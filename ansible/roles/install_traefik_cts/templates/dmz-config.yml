@@ -102,16 +102,6 @@ http:
       tls:
         certresolver: letsencrypt
       service: websites-nico
-    test:
-      entryPoints:
-        - "https"
-      rule: "Host(`test.courgettes.club`) || Host(`www.test.courgettes.club`)"
-      middlewares:
-        - default-headers
-        - www-to-non-www-redirection
-      tls:
-        certresolver: letsencrypt
-      service: websites-nico
     pocket:
       entryPoints:
         - "https"

@@ -60,8 +60,7 @@ module "containers" {
       cpus   = 1
       memory = var.network_testing_memory
 
-      # fixme not tagged vlan
-      # vlan = 1
+      vlan         = 1
       ipv4mode     = "static"
       ipv4_address = "10.10.0.254/23"
       ipv4_gateway = "10.10.0.1"

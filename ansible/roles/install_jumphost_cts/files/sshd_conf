@@ -2,10 +2,7 @@ PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
 
-Match Address 10.10.0.*
-  PermitRootLogin prohibit-password
-
-Match Address 10.10.1.*
+Match Address 10.10.0.0/23,10.20.0.20,10.20.0.21
   PermitRootLogin prohibit-password
 
 Match User jumper

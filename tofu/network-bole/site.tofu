@@ -119,10 +119,3 @@ module "site" {
     ark                = { name = "ark", wan_port = "7778", fwd_ip = "10.10.5.248", fwd_port = "7778" }                                    # compute: game_server (RCON 27020 stays LAN-only)
   }
 }
-
-# Re-purposed the old pbs box (98:fa:9b:82:6a:43) as proxmox4; move in-place so
-# skip_forget_on_destroy doesn't leave a duplicate client entry in UniFi.
-moved {
-  from = module.site.unifi_client.this["pbs"]
-  to   = module.site.unifi_client.this["proxmox4"]
-}

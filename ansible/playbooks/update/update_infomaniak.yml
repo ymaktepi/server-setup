@@ -6,7 +6,8 @@
   become_method: sudo
   roles:
     - update_cts
-    - install_docker_debian
+    - role: install_docker_debian
+      docker_prefer_ipv4: true
     - install_teamspeak
     - role: install_traefik_cts
       config_file: vps-config.yml

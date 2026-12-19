@@ -29,3 +29,42 @@
     name:
       - python3-docker
     state: latest
+
+- name: Prefer IPv4 for Docker registry pulls
+  when: docker_prefer_ipv4 | default(false)
+  block:
+    # Infomaniak VPSes share a /64 IPv6 prefix whose unauthenticated Docker Hub
+    # pull quota is drained by neighbors; preferring IPv4 uses the VPS's own
+    # dedicated IPv4 quota without affecting inbound IPv6 services.
+    - name: Prefer IPv4 over IPv6 in /etc/gai.conf
+      ansible.builtin.lineinfile:
+        path: /etc/gai.conf
+        regexp: '^\s*#?\s*precedence\s+::ffff:0:0/96\s+'
+        line: 'precedence ::ffff:0:0/96  100'
+        create: true
+        mode: '0644'
+      register: docker_gai_conf
+
+    - name: Create docker.service systemd drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        mode: '0755'
+
+    # Go's pure-Go DNS resolver ignores /etc/gai.conf; forcing the cgo resolver
+    # makes dockerd honor getaddrinfo() ordering (IPv4 first).
+    - name: Force dockerd to use glibc resolver (honors /etc/gai.conf)
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/docker.service.d/prefer-ipv4.conf
+        mode: '0644'
+        content: |
+          [Service]
+          Environment="GODEBUG=netdns=cgo"
+      register: docker_prefer_ipv4_dropin
+
+    - name: Reload systemd and restart docker to apply IPv4 preference
+      when: docker_gai_conf.changed or docker_prefer_ipv4_dropin.changed
+      ansible.builtin.systemd_service:
+        name: docker
+        daemon_reload: true
+        state: restarted

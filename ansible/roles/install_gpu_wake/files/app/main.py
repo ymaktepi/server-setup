@@ -80,7 +80,6 @@ async def run() -> None:
         await asyncio.gather(proxy_server.serve(), control_server.serve())
     finally:
         await manager.aclose()
-        await proxy_app.state.upstream_client.aclose()
         await proxmox.aclose()
 
 

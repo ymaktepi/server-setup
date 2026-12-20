@@ -49,7 +49,6 @@ class WakeManager:
         self.detail: str = "GPU node is sleeping"
         self.last_error: str | None = None
 
-        self.in_flight: int = 0
         self.last_activity: float = self._clock()
         self.wake_started_at: float | None = None
         self.inhibit_indefinite: bool = False
@@ -117,21 +116,13 @@ class WakeManager:
             return
         self.last_activity = self._clock()
 
-    def begin_request(self, client_ip: str | None = None) -> None:
-        self.in_flight += 1
-        self.touch_activity(client_ip)
-
-    def end_request(self, client_ip: str | None = None) -> None:
-        self.in_flight = max(0, self.in_flight - 1)
-        self.touch_activity(client_ip)
-
     def is_service_ready(self, host: str) -> bool:
         return bool(self.services_ready.get(host, False))
 
     def idle_seconds_remaining(self) -> float | None:
         if self.state != PowerState.READY:
             return None
-        if self.is_inhibited() or self.in_flight > 0:
+        if self.is_inhibited():
             return self.settings.idle_timeout
         elapsed = self._clock() - self.last_activity
         return max(0.0, self.settings.idle_timeout - elapsed)
@@ -156,7 +147,6 @@ class WakeManager:
             "services": dict(self.services_ready),
             "detail": self.detail,
             "error": self.last_error,
-            "in_flight": self.in_flight,
             "idle_timeout": self.settings.idle_timeout,
             "idle_remaining": (
                 round(self.idle_seconds_remaining(), 0)
@@ -423,7 +413,7 @@ class WakeManager:
         async with self._lock:
             if self.state in (PowerState.OFF, PowerState.SHUTTING_DOWN, PowerState.COOLDOWN):
                 return False
-            if not force and (self.in_flight > 0 or self.is_inhibited()):
+            if not force and self.is_inhibited():
                 return False
             if force:
                 self.set_inhibit(clear=True)
@@ -509,7 +499,7 @@ class WakeManager:
         await self.refresh_status()
         if self.state != PowerState.READY or not self.node_online:
             return
-        if self.in_flight > 0 or self.is_inhibited():
+        if self.is_inhibited():
             return
         if self._clock() - self.last_activity < self.settings.idle_timeout:
             return

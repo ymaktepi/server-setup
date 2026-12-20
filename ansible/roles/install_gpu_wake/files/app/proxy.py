@@ -1,32 +1,14 @@
 from __future__ import annotations
 
-import asyncio
 import html
 import logging
-import ssl
-from typing import AsyncIterator
 
-import httpx
-import websockets
-from fastapi import FastAPI, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.state import WakeManager
 
-logger = logging.getLogger("gpu_wake.proxy")
-
-HOP_BY_HOP_HEADERS = frozenset(
-    {
-        "connection",
-        "keep-alive",
-        "proxy-authenticate",
-        "proxy-authorization",
-        "te",
-        "trailers",
-        "transfer-encoding",
-        "upgrade",
-    }
-)
+logger = logging.getLogger("gpu_wake.auth")
 
 
 def _strip_port(host: str) -> str:
@@ -41,7 +23,8 @@ def _client_ip(request: Request) -> str | None:
 
 
 def _wants_html(request: Request) -> bool:
-    if request.method not in ("GET", "HEAD"):
+    method = request.headers.get("x-forwarded-method", request.method).upper()
+    if method not in ("GET", "HEAD"):
         return False
     accept = request.headers.get("accept", "")
     return "text/html" in accept.lower()
@@ -141,193 +124,43 @@ def _render_loading_page(host: str) -> str:
 </html>"""
 
 
-def create_proxy_app(
-    manager: WakeManager,
-    upstream_client: httpx.AsyncClient | None = None,
-) -> FastAPI:
-    app = FastAPI(title="GPU Wake Proxy", docs_url=None, redoc_url=None, openapi_url=None)
-    client = upstream_client or httpx.AsyncClient(
-        verify=False,
-        timeout=httpx.Timeout(connect=30.0, read=3600.0, write=3600.0, pool=30.0),
-        follow_redirects=False,
-    )
-    app.state.upstream_client = client
+def create_proxy_app(manager: WakeManager) -> FastAPI:
+    """Traefik forwardAuth + loading-page status app (no data-plane proxying)."""
+    app = FastAPI(title="GPU Wake Auth", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.get("/__gpu_wake/status")
     async def wake_status(request: Request) -> JSONResponse:
-        host = _strip_port(request.headers.get("host", ""))
+        host = _strip_port(request.headers.get("x-forwarded-host") or request.headers.get("host", ""))
         return JSONResponse(manager.status_snapshot(host=host), headers={"Cache-Control": "no-store"})
 
-    @app.websocket("/{path:path}")
-    async def proxy_websocket(websocket: WebSocket, path: str) -> None:
-        host = _strip_port(websocket.headers.get("host", ""))
-        if host not in manager.settings.trigger_hosts:
-            await websocket.close(code=1008)
-            return
-
-        xff = websocket.headers.get("x-forwarded-for")
-        client_ip = xff.split(",")[0].strip() if xff else (websocket.client.host if websocket.client else None)
-
-        if not manager.is_service_ready(host):
-            await manager.trigger_wake(client_ip)
-            ready = await manager.wait_until_ready(host)
-            if not ready:
-                await websocket.close(code=1013)
-                return
-
-        await websocket.accept()
-        query = websocket.url.query
-        target_url = f"wss://{manager.settings.gpu_host}/{path}" + (f"?{query}" if query else "")
-        ssl_ctx = ssl.create_default_context()
-        ssl_ctx.check_hostname = False
-        ssl_ctx.verify_mode = ssl.CERT_NONE
-
-        forward_headers = {
-            k: v
-            for k, v in websocket.headers.items()
-            if k.lower() not in HOP_BY_HOP_HEADERS
-            and not k.lower().startswith("sec-websocket-")
-            and k.lower() != "host"
-        }
-        forward_headers["Host"] = host
-
-        manager.begin_request(client_ip)
-        try:
-            async with websockets.connect(
-                target_url,
-                additional_headers=forward_headers,
-                ssl=ssl_ctx,
-                max_size=64 * 1024 * 1024,
-            ) as upstream_ws:
-                async def c2u() -> None:
-                    try:
-                        while True:
-                            msg = await websocket.receive()
-                            if msg["type"] == "websocket.disconnect":
-                                break
-                            manager.touch_activity(client_ip)
-                            if msg.get("text") is not None:
-                                await upstream_ws.send(msg["text"])
-                            elif msg.get("bytes") is not None:
-                                await upstream_ws.send(msg["bytes"])
-                    except WebSocketDisconnect:
-                        pass
-
-                async def u2c() -> None:
-                    try:
-                        async for data in upstream_ws:
-                            manager.touch_activity(client_ip)
-                            if isinstance(data, str):
-                                await websocket.send_text(data)
-                            else:
-                                await websocket.send_bytes(data)
-                    except websockets.ConnectionClosed:
-                        pass
-
-                done, pending = await asyncio.wait(
-                    [asyncio.create_task(c2u()), asyncio.create_task(u2c())],
-                    return_when=asyncio.FIRST_COMPLETED,
-                )
-                for task in pending:
-                    task.cancel()
-        except Exception as exc:
-            logger.warning("WebSocket proxy error for %s: %s", host, exc)
-            try:
-                await websocket.close(code=1011)
-            except Exception:
-                pass
-        finally:
-            manager.end_request(client_ip)
-
     @app.api_route(
-        "/{path:path}",
+        "/__gpu_wake/auth",
         methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     )
-    async def proxy_http(request: Request, path: str) -> Response:
-        host = _strip_port(request.headers.get("host", ""))
+    async def forward_auth(request: Request) -> Response:
+        host = _strip_port(request.headers.get("x-forwarded-host") or request.headers.get("host", ""))
         if host not in manager.settings.trigger_hosts:
-            return Response(content="Unknown host", status_code=404)
+            return Response(status_code=200)
 
         client_ip = _client_ip(request)
+        if manager.is_service_ready(host):
+            manager.touch_activity(client_ip)
+            return Response(status_code=200)
 
-        # Fast-path check; if asleep or still waking, wake on demand
-        if not manager.is_service_ready(host):
-            await manager.trigger_wake(client_ip)
-            if _wants_html(request):
-                return HTMLResponse(
-                    content=_render_loading_page(host),
-                    status_code=503,
-                    headers={"Cache-Control": "no-store", "Retry-After": "5"},
-                )
-            ready = await manager.wait_until_ready(
-                host,
-                is_disconnected=request.is_disconnected,
+        await manager.trigger_wake(client_ip)
+        if _wants_html(request):
+            return HTMLResponse(
+                content=_render_loading_page(host),
+                status_code=503,
+                headers={"Cache-Control": "no-store", "Retry-After": "5"},
             )
-            if not ready:
-                return JSONResponse(
-                    {
-                        "error": "GPU node did not become ready in time",
-                        "status": manager.status_snapshot(host=host),
-                    },
-                    status_code=503,
-                    headers={"Retry-After": "10"},
-                )
-
-        # Forward to gpu VM (unbuffered streaming)
-        query = request.url.query
-        target_url = f"https://{manager.settings.gpu_host}/{path}" + (f"?{query}" if query else "")
-        headers = {
-            k: v
-            for k, v in request.headers.items()
-            if k.lower() not in HOP_BY_HOP_HEADERS and k.lower() != "host"
-        }
-        headers["Host"] = host
-
-        body = await request.body()
-        upstream_req = client.build_request(
-            method=request.method,
-            url=target_url,
-            headers=headers,
-            content=body,
-        )
-
-        manager.begin_request(client_ip)
-        try:
-            upstream_resp = await client.send(upstream_req, stream=True)
-        except Exception as exc:
-            manager.end_request(client_ip)
-            # Mark service unready so subsequent requests re-probe/wake cleanly
-            manager.services_ready[host] = False
-            logger.warning("Upstream request to %s failed: %s", host, exc)
-            return JSONResponse(
-                {"error": f"Upstream {host} unavailable: {exc}"},
-                status_code=502,
-            )
-
-        resp_headers = {
-            k: v
-            for k, v in upstream_resp.headers.items()
-            if k.lower() not in HOP_BY_HOP_HEADERS
-        }
-
-        async def body_stream() -> AsyncIterator[bytes]:
-            try:
-                if upstream_resp.is_stream_consumed:
-                    if upstream_resp.content:
-                        manager.touch_activity(client_ip)
-                        yield upstream_resp.content
-                else:
-                    async for chunk in upstream_resp.aiter_raw():
-                        manager.touch_activity(client_ip)
-                        yield chunk
-            finally:
-                await upstream_resp.aclose()
-                manager.end_request(client_ip)
-
-        return StreamingResponse(
-            body_stream(),
-            status_code=upstream_resp.status_code,
-            headers=resp_headers,
+        return JSONResponse(
+            {
+                "detail": "GPU node is waking up; please retry shortly.",
+                "status": manager.status_snapshot(host=host),
+            },
+            status_code=503,
+            headers={"Cache-Control": "no-store", "Retry-After": "30"},
         )
 
     return app

@@ -71,7 +71,7 @@ CONTROL_HTML = """<!DOCTYPE html>
       <div class="box"><div class="label">Proxmox Host / GPU VM</div><div class="val" id="host-vm">-</div></div>
       <div class="box"><div class="label">Services</div><div class="val" id="services">-</div></div>
       <div class="box"><div class="label">Idle Auto-Shutdown</div><div class="val" id="idle">-</div></div>
-      <div class="box"><div class="label">In-Flight / Keep Awake</div><div class="val" id="inhibit">-</div></div>
+      <div class="box"><div class="label">Keep Awake</div><div class="val" id="inhibit">-</div></div>
     </div>
     <div class="actions">
       <button class="primary" onclick="post('/api/wake')">Wake Now</button>
@@ -124,10 +124,9 @@ CONTROL_HTML = """<!DOCTYPE html>
         document.getElementById("idle").textContent =
           d.state !== "ready" ? "Sleeping / transitioning" :
           d.inhibited ? "Paused (Keep Awake)" :
-          d.in_flight > 0 ? "Paused (active request)" :
           `In ${fmtTime(d.idle_remaining)}`;
         const inh = d.inhibit_indefinite ? "Always" : (d.inhibited ? fmtTime(d.inhibit_remaining) : "Off");
-        document.getElementById("inhibit").textContent = `${d.in_flight} active · ${inh}`;
+        document.getElementById("inhibit").textContent = inh;
         const errEl = document.getElementById("err");
         if (d.error) { errEl.textContent = d.error; errEl.style.display = "block"; }
         else { errEl.style.display = "none"; }

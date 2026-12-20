@@ -91,7 +91,7 @@ class FakeCluster:
 
     def gpu_handler(self, request: httpx.Request) -> httpx.Response:
         if request.url.port == 9835 and request.url.path == "/metrics":
-            if not self.vm_status == "running":
+            if self.vm_status != "running":
                 raise httpx.ConnectError("vm off")
             return httpx.Response(
                 200,
@@ -108,12 +108,6 @@ class FakeCluster:
                 return httpx.Response(200, json={"models": self.ollama_loaded_models})
             if request.url.path == "/api/tags":
                 return httpx.Response(200, json={"models": [{"name": "llama3.1:8b"}]})
-            if request.url.path == "/api/generate":
-                return httpx.Response(
-                    200,
-                    content=b'{"response":"hi"}\n{"done":true}\n',
-                    headers={"content-type": "application/x-ndjson"},
-                )
         if host == "strata.local-dmz.courgettes.club":
             if not self.strata_ready:
                 return httpx.Response(502, text="bad gateway")
@@ -148,13 +142,13 @@ def make_env(cluster: FakeCluster, clock: FakeClock):
         clock=clock,
         wall_clock=clock,
     )
-    proxy_app = create_proxy_app(manager, upstream_client=gpu_http)
+    proxy_app = create_proxy_app(manager)
     control_app = create_control_app(manager)
     return settings, manager, proxy_app, control_app
 
 
 @pytest.mark.asyncio
-async def test_browser_gets_loading_page_and_deduplicates_wol():
+async def test_browser_forward_auth_returns_loading_page_and_deduplicates_wol():
     cluster = FakeCluster()
     cluster.auto_boot_on_wol = False
     clock = FakeClock()
@@ -164,16 +158,20 @@ async def test_browser_gets_loading_page_and_deduplicates_wol():
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         r1, r2 = await asyncio.gather(
             client.get(
-                "/",
+                "/__gpu_wake/auth",
                 headers={
-                    "Host": "strata.local-dmz.courgettes.club",
+                    "Host": "10.10.0.242",
+                    "X-Forwarded-Host": "strata.local-dmz.courgettes.club",
+                    "X-Forwarded-Method": "GET",
                     "Accept": "text/html",
                 },
             ),
             client.get(
-                "/",
+                "/__gpu_wake/auth",
                 headers={
-                    "Host": "strata.local-dmz.courgettes.club",
+                    "Host": "10.10.0.242",
+                    "X-Forwarded-Host": "strata.local-dmz.courgettes.club",
+                    "X-Forwarded-Method": "GET",
                     "Accept": "text/html",
                 },
             ),
@@ -198,21 +196,23 @@ async def test_browser_gets_loading_page_and_deduplicates_wol():
         )
         assert st.json()["service_ready"] is True
 
+        # Now forwardAuth returns 200 so Traefik proxies directly to gpu VM
         r3 = await client.get(
-            "/",
+            "/__gpu_wake/auth",
             headers={
-                "Host": "strata.local-dmz.courgettes.club",
+                "Host": "10.10.0.242",
+                "X-Forwarded-Host": "strata.local-dmz.courgettes.club",
+                "X-Forwarded-Method": "GET",
                 "Accept": "text/html",
             },
         )
         assert r3.status_code == 200
-        assert "Strata OK" in r3.text
 
     await manager.aclose()
 
 
 @pytest.mark.asyncio
-async def test_api_client_holds_until_ready_and_streams_response():
+async def test_api_forward_auth_wakes_with_503_retry_after_then_allows_when_ready():
     cluster = FakeCluster()
     cluster.fail_first_endpoint = True  # also exercises Proxmox failover
     clock = FakeClock()
@@ -220,18 +220,32 @@ async def test_api_client_holds_until_ready_and_streams_response():
 
     transport = httpx.ASGITransport(app=proxy_app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.post(
-            "/api/generate",
+        resp = await client.get(
+            "/__gpu_wake/auth",
             headers={
-                "Host": "ollama.local-dmz.courgettes.club",
+                "Host": "10.10.0.242",
+                "X-Forwarded-Host": "ollama.local-dmz.courgettes.club",
+                "X-Forwarded-Method": "POST",
                 "Accept": "application/json",
             },
-            json={"model": "llama3.1:8b", "prompt": "hi"},
         )
-        assert resp.status_code == 200
-        assert b'"done":true' in resp.content
+        assert resp.status_code == 503
+        assert resp.headers["retry-after"] == "30"
+        assert "waking" in resp.json()["detail"].lower()
+
+        await asyncio.sleep(0.1)
         assert cluster.wol_count == 1
-        assert manager.in_flight == 0
+
+        resp2 = await client.get(
+            "/__gpu_wake/auth",
+            headers={
+                "Host": "10.10.0.242",
+                "X-Forwarded-Host": "ollama.local-dmz.courgettes.club",
+                "X-Forwarded-Method": "POST",
+                "Accept": "application/json",
+            },
+        )
+        assert resp2.status_code == 200
 
     await manager.aclose()
 
@@ -251,9 +265,9 @@ async def test_self_ip_does_not_reset_idle_timer():
     transport = httpx.ASGITransport(app=proxy_app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         resp = await client.get(
-            "/api/tags",
+            "/__gpu_wake/auth",
             headers={
-                "Host": "ollama.local-dmz.courgettes.club",
+                "X-Forwarded-Host": "ollama.local-dmz.courgettes.club",
                 "X-Forwarded-For": "10.10.5.102",
             },
         )
@@ -261,9 +275,9 @@ async def test_self_ip_does_not_reset_idle_timer():
         assert manager.last_activity == 1000.0
 
         resp2 = await client.get(
-            "/api/tags",
+            "/__gpu_wake/auth",
             headers={
-                "Host": "ollama.local-dmz.courgettes.club",
+                "X-Forwarded-Host": "ollama.local-dmz.courgettes.club",
                 "X-Forwarded-For": "10.10.0.20",
             },
         )
@@ -284,31 +298,32 @@ async def test_idle_shutdown_guards_and_vm_before_host_order():
     _, manager, _, control_app = make_env(cluster, clock)
     await manager.refresh_status()
 
-    # Advance past idle timeout while inhibited -> must NOT shut down
     control_transport = httpx.ASGITransport(app=control_app)
     async with httpx.AsyncClient(transport=control_transport, base_url="http://ctrl") as ctrl:
+        # Inhibited -> must NOT shut down
         await ctrl.post("/api/inhibit", json={"minutes": 60})
         clock.advance(70.0)
         await manager.check_idle_once()
         assert manager.state == PowerState.READY
         assert cluster.events == []
 
-        # Clear inhibit, but GPU is busy -> must postpone and reset activity
+        # Clear inhibit, GPU busy -> must postpone and reset activity
         await ctrl.post("/api/inhibit", json={"clear": True})
         cluster.gpu_util_ratio = 0.55
         await manager.check_idle_once()
         assert manager.state == PowerState.READY
         assert cluster.events == []
 
-        # GPU goes idle, in_flight > 0 -> must NOT shut down
+        # GPU idle, Ollama has loaded model -> must postpone
         cluster.gpu_util_ratio = 0.0
+        cluster.ollama_loaded_models = [{"name": "llama3.1:8b"}]
         clock.advance(70.0)
-        manager.begin_request("10.10.0.20")
         await manager.check_idle_once()
         assert manager.state == PowerState.READY
-        manager.end_request("10.10.0.20")
+        assert cluster.events == []
 
-        # Advance past idle timeout with everything clear -> VM stops BEFORE host
+        # Everything idle -> VM stops BEFORE host
+        cluster.ollama_loaded_models = []
         clock.advance(70.0)
         await manager.check_idle_once()
         await asyncio.sleep(0.2)
@@ -334,19 +349,16 @@ async def test_wake_during_shutdown_queues_until_cooldown_finishes():
     await asyncio.sleep(0.03)
     assert manager.state == PowerState.SHUTTING_DOWN
 
-    # New wake arrives mid-shutdown -> queued, NOT sent yet
     await manager.trigger_wake("10.10.0.20")
     assert cluster.wol_count == 0
     assert manager._wake_pending is True
 
-    # Finish VM and host poweroff
     cluster.vm_status = "stopped"
     cluster.ollama_ready = False
     cluster.strata_ready = False
     await asyncio.sleep(0.05)
     cluster.node_online = False
 
-    # Wait for cooldown + queued WOL
     await asyncio.sleep(0.2)
     assert cluster.events == ["vm_shutdown", "node_shutdown", "wol"]
     assert cluster.wol_count == 1

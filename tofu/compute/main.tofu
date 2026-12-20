@@ -48,6 +48,8 @@ module "containers" {
       ctid       = 410
       node       = "proxmox"
       image_name = "debian-12-standard_12.2-1_amd64.tar.zst"
+      # stopped for now (stays on proxmox while the GPU node sleeps on demand)
+      started = false
 
       cores  = 1
       cpus   = 1

@@ -38,6 +38,7 @@ gatus_skip_routers:
 # Stopped hosts excluded from ICMP checks altogether
 gatus_skip_hosts:
   - host_arr_server
+  - host_rsync_backup
 
 # On-demand hosts/routers shown on the internal status page without Telegram alerts
 gatus_no_alert_hosts:

@@ -125,7 +125,7 @@ http:
     gpu:
       entryPoints:
         - "https"
-      rule: "Host(`ollama.local-dmz.courgettes.club`) || Host(`tabby.local-dmz.courgettes.club`) || Host(`strata.local-dmz.courgettes.club`)"
+      rule: "Host(`ollama.local-dmz.courgettes.club`) || Host(`strata.local-dmz.courgettes.club`)"
       middlewares:
         - local-only
         - default-headers
@@ -171,10 +171,12 @@ http:
         servers:
           - url: "https://{{hostvars['host_arr_server']['ansible_host']}}"
         passHostHeader: true
+    # Routed via gpu_wake (VLAN 1, UniFi allow in network-bole), which wakes
+    # `proxmox` + `gpu` VM on demand and powers them off when idle.
     gpu:
       loadBalancer:
         servers:
-          - url: "https://{{hostvars['host_gpu']['ansible_host']}}"
+          - url: "https://{{ hostvars['host_gpu_wake']['ansible_host'] if 'host_gpu_wake' in hostvars else hostvars['host_gpu']['ansible_host'] }}"
         passHostHeader: true
     nextcloud:
       loadBalancer:

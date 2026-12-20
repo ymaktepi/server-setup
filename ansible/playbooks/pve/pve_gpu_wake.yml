@@ -1,0 +1,58 @@
+# Creates the least-privilege gpu-wake@pam user and GpuWake role for the
+# gpu_wake proxy (install_gpu_wake). Token creation is a one-time pveum step:
+#   pveum user token add gpu-wake@pam wake-token --privsep 0
+# Store the token id (`wake-token`) and secret in vault.sops.yaml as
+# `gpu_wake_api_token_name` and `gpu_wake_api_token`.
+- hosts:
+    - host_node_2
+  become: true
+  tasks:
+    - name: Create GpuWake role
+      ansible.builtin.command:
+        cmd: pveum role modify GpuWake -privs "Sys.Audit Sys.PowerMgmt VM.Audit VM.PowerMgmt"
+      register: role_mod
+      failed_when: false
+      changed_when: role_mod.rc == 0
+
+    - name: Add GpuWake role if missing
+      when: role_mod.rc != 0
+      ansible.builtin.command:
+        cmd: pveum role add GpuWake -privs "Sys.Audit Sys.PowerMgmt VM.Audit VM.PowerMgmt"
+
+    - name: Create gpu-wake@pam user
+      community.proxmox.proxmox_user:
+        api_user: "{{ api_user }}"
+        api_token_id: "{{ api_token_name }}"
+        api_token_secret: "{{ api_token }}"
+        api_host: "{{ ansible_host }}"
+        name: gpu-wake@pam
+        enable: true
+
+    - name: Grant read-only node list access on /nodes
+      community.proxmox.proxmox_access_acl:
+        api_user: "{{ api_user }}"
+        api_token_id: "{{ api_token_name }}"
+        api_token_secret: "{{ api_token }}"
+        api_host: "{{ ansible_host }}"
+        state: present
+        path: /nodes
+        type: user
+        ugid: gpu-wake@pam
+        roleid: PVEAuditor
+        propagate: 0
+
+    - name: Grant GpuWake role on /nodes/proxmox and /vms/302
+      community.proxmox.proxmox_access_acl:
+        api_user: "{{ api_user }}"
+        api_token_id: "{{ api_token_name }}"
+        api_token_secret: "{{ api_token }}"
+        api_host: "{{ ansible_host }}"
+        state: present
+        path: "{{ item }}"
+        type: user
+        ugid: gpu-wake@pam
+        roleid: GpuWake
+        propagate: 0
+      loop:
+        - /nodes/proxmox
+        - /vms/302

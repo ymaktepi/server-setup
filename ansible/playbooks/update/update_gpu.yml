@@ -9,17 +9,14 @@
       courgettes_subdomain: "gpu"
     - install_gpu
     - install_ollama
-    - install_tabby
     - install_strata
 
 - hosts:
     - pvenodes[0]
   gather_facts: false
   tasks:
-    - name: Reboot gpu VM every night. Allows for GPU to reset consumption back to 10W instead of 17.
+    - name: Remove legacy nightly gpu VM reboot cron (node now powers off on idle)
       ansible.builtin.cron:
         name: "reboot gpu"
-        minute: "0"
-        hour: "0"
-        job: "/usr/sbin/qm reboot 302"
+        state: absent
       become: yes

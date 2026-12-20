@@ -1,0 +1,55 @@
+- name: Create gpu_wake directories
+  ansible.builtin.file:
+    path: "{{ gpu_wake_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Sync gpu_wake application source
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ gpu_wake_dir }}/"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - Dockerfile
+    - requirements.txt
+    - app
+  register: gpu_wake_src
+
+- name: Create Docker Compose for gpu_wake
+  no_log: true
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ gpu_wake_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  register: gpu_wake_compose
+
+- name: Build and start gpu_wake
+  community.docker.docker_compose_v2:
+    project_src: "{{ gpu_wake_dir }}"
+    build: "{{ 'always' if gpu_wake_src.changed else 'policy' }}"
+    pull: missing
+    recreate: "{{ 'always' if (gpu_wake_src.changed or gpu_wake_compose.changed) else 'auto' }}"
+    state: present
+
+- name: Create nginx conf
+  ansible.builtin.template:
+    src: gpu-wake-nginx.conf
+    dest: /etc/nginx/sites-available/gpu-wake-nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable nginx conf
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/gpu-wake-nginx.conf
+    dest: /etc/nginx/sites-enabled/gpu-wake-nginx.conf
+    state: link
+
+- name: Restart nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted

@@ -1,0 +1,27 @@
+services:
+  gpu-wake:
+    build: .
+    image: gpu-wake:local
+    container_name: gpu-wake
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    environment:
+      - PVE_ENDPOINTS={{ groups['pvenodes'] | difference(['host_main_node']) | sort | map('extract', hostvars, 'ansible_host') | map('regex_replace', '^(.*)$', 'https://\\1:8006') | join(',') }}
+      - PVE_TOKEN_ID={{ gpu_wake_api_user }}!{{ gpu_wake_api_token_name }}
+      - PVE_TOKEN_SECRET={{ gpu_wake_api_token }}
+      - TARGET_NODE={{ gpu_wake_target_node }}
+      - TARGET_VMID={{ gpu_wake_target_vmid }}
+      - GPU_HOST={{ hostvars['host_gpu']['ansible_host'] }}
+      - TRIGGER_HOSTS={{ gpu_wake_trigger_hosts | join(',') }}
+      - IDLE_TIMEOUT={{ gpu_wake_idle_timeout }}
+      - WAKE_TIMEOUT={{ gpu_wake_wake_timeout }}
+      - SHUTDOWN_VM_TIMEOUT={{ gpu_wake_shutdown_vm_timeout }}
+      - COOLDOWN_AFTER_OFF={{ gpu_wake_cooldown_after_off }}
+      - GPU_BUSY_THRESHOLD={{ gpu_wake_gpu_busy_threshold }}
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "2"

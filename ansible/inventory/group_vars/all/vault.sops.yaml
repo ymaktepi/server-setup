@@ -49,6 +49,8 @@ gatus_telegram_chat_id: ENC[AES256_GCM,data:TYJbKX5Obkc=,iv:Tkslz4Uw0xyxNG/BHOHC
 gatus_healthchecks_url: ENC[AES256_GCM,data:RzboiLxsRQEkjfp5qjBWggOZR8TKyq4NHTLkY2+rCqzy8xhkwAXgMPeIs194kLemjxyvbtpdCZ4=,iv:LlKUba+wcKg+03fKrp5PdSoN38z3NqpJkEamfyqsHkg=,tag:NGVcFmwXHFEZGVpqpDI/+w==,type:str]
 ark_server_password: ENC[AES256_GCM,data:MBv88nF+lAAKpD68TzVm3AKGHmBlJvdG,iv:hP3WlvcdXj1yUZ4yet0fBuU3IUaJqEp8JM4IooONYxM=,tag:H4syhxRAuFpXfkbtRz4puw==,type:str]
 ark_admin_password: ENC[AES256_GCM,data:rdGNUIGnG8kF7o+NKXijiOef/NITvH49,iv:4VFDNlyctT6POaRJi+a5QxBSEMQPwBGMh4Si+EA82GQ=,tag:+YOL5hECSl9pxAvTNpfPAA==,type:str]
+gpu_wake_api_token_name: ENC[AES256_GCM,data:MSeRA1ZRLJX79g==,iv:DyAHlcR3DhI8h3MSFIP/5S0zD+DJv7YBUSjk3PXcmPc=,tag:KESY2mtt3IJyE1c3xecnuQ==,type:str]
+gpu_wake_api_token: ENC[AES256_GCM,data:oxo0UZtMpXyeZi3enZCaqClTfBzBhxz2RpytP21OOAmpIdGB,iv:23yR7sOA48f1qQ+/lOAQKxaMJNXP78anRo20UVktM6o=,tag:p7im+qe5t6igPPTVnRn8Gg==,type:str]
 sops:
     age:
         - enc: |
@@ -60,7 +62,7 @@ sops:
             e9VeAl/f8g3FW4jR3qrYookJi6cbwi05U9lerZUu7IEGLsvkIu3cRw==
             -----END AGE ENCRYPTED FILE-----
           recipient: age14rtd2ct2zmz34mznk2grjqnjc5xpx4qj7jlzcz6gcttjz0zj6ygq4karew
-    lastmodified: "2026-11-15T12:12:19Z"
-    mac: ENC[AES256_GCM,data:ERmaiFY/HqUhLX7b+tQICRxiGU5d5dGs+hcJQ374IAsBiP37IpTBEgVg35Pbw/U1kOVOQedFsITlQ+qZfvIHRZSaR2bZZe84W+7dC3ZJwcZUiqDpb+FFu6ElxJPghKZaJOE4jKdjIEHwrdJnog2cpUNjC7/ZpI+zyEhN3mqkk00=,iv:PZCYXWCZG4m7EPWcdJad6jMUiGAgioBuVCxwUsZVybA=,tag:KBXDj4UtBAymNekNabez+A==,type:str]
+    lastmodified: "2026-12-20T16:22:56Z"
+    mac: ENC[AES256_GCM,data:ka4vi3s0WokOEnOeA33oj5NaHnV/XEkYdodoRNEZx9Hihe/4qdWsWBPl0EXLNcZWLQwQilsPgt7+mdUWHg7ux2p3LUsjhbNkY7s3Dsr9QFIQidlzdvpblbyShiLSUM+Crh7YMSBkF+Vb0SzijbJB33OLDb3okdaj/YEnnyNB0lE=,iv:WNRiPOTBllcvfMhhpKd6UG078xOH7nlXXZNmPngd+yk=,tag:GFoPeSsJlP9oOpM+25KRdw==,type:str]
     unencrypted_suffix: _unencrypted
     version: 3.13.3

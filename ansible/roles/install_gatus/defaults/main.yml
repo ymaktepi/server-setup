@@ -29,7 +29,18 @@ gatus_dns_query: gatus.actual.courgettes.club
 gatus_traefik_configs:
   default: default-config.yml
   dmz: dmz-config.yml
-gatus_skip_routers: []
+# proxmox1 + gpu sleep on demand (probing gpu would also wake the node);
+# arr is stopped for now
+gatus_skip_routers:
+  - proxmox1
+  - gpu
+  - arr
+
+# Inventory hosts intentionally powered off / on-demand (excluded from ICMP checks)
+gatus_skip_hosts:
+  - host_main_node
+  - host_gpu
+  - host_arr_server
 
 # extra public sites (not Traefik routers) for both instances: [{name, url}]
 gatus_public_extra: []
@@ -38,13 +49,11 @@ gatus_public_extra: []
 # and the VPS: physical machines under public names, and the guests worth
 # showing. Inventory names (host_*), or a fixed address with `ip`.
 gatus_public_machines:
-  - { name: compute 1, host: host_main_node }
   - { name: compute 2, host: host_node_2 }
   - { name: compute 3, host: host_node_3 }
   - { name: compute 4, host: host_node_4 }
   - { name: storage, ip: 10.10.0.252 } # synology (nic1)
 gatus_public_guests:
-  - { name: gpu, host: host_gpu }
   - { name: game server, host: host_game_server }
   - { name: jumphost, host: host_jumphost }
   - { name: bear, host: host_bear }

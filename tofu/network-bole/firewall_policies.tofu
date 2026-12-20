@@ -55,3 +55,28 @@ resource "unifi_firewall_policy" "dmz_allow_traefik_jellyfin" {
     port               = "443"
   }
 }
+
+# The DMZ Traefik fronts ollama/strata.local-dmz.courgettes.club via the
+# gpu_wake proxy on VLAN 1, which wakes `proxmox` + `gpu` VM on demand.
+# gpu_wake's nginx only exposes the LLM proxy vhost to traefik_dmz; the
+# control UI (gpu.local.courgettes.club) is restricted to traefik_default.
+resource "unifi_firewall_policy" "dmz_allow_traefik_gpu_wake" {
+  name                 = "Allow Traefik GPU Wake"
+  description          = "LLM wake-on-request proxy (gpu_wake nginx)"
+  action               = "ALLOW"
+  protocol             = "tcp"
+  create_allow_respond = true
+
+  source = {
+    zone_id         = local.zone_ids["Dmz"]
+    matching_target = "IP"
+    ips             = ["10.10.5.250"] # core: traefik_dmz
+  }
+  destination = {
+    zone_id            = local.zone_ids["Internal"]
+    matching_target    = "IP"
+    ips                = ["10.10.0.242"] # core: gpu_wake (nginx)
+    port_matching_type = "SPECIFIC"
+    port               = "443"
+  }
+}

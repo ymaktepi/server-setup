@@ -56,7 +56,7 @@ alerting:
 {%- set not_guests = machines + groups['infomaniak'] | default([]) -%}
 endpoints:
   # Proxmox nodes, minix, the Synology, the VPS
-{% for h in machines | sort %}
+{% for h in machines | difference(gatus_skip_hosts) | sort %}
 {{ ping(host_name(h), 'machines', hostvars[h]['ansible_host']) }}
 {% endfor %}
 {% for m in gatus_extra_machines %}
@@ -65,7 +65,7 @@ endpoints:
 {{ ping('vps', 'machines', gatus_vps_host) }}
 
   # every CT/VM from tofu (firewalled CTs accept ping from 10.10.0.0/23)
-{% for h in groups['all'] | difference(not_guests) | sort if hostvars[h]['ansible_host'] is defined %}
+{% for h in groups['all'] | difference(not_guests) | difference(gatus_skip_hosts) | sort if hostvars[h]['ansible_host'] is defined %}
 {{ ping(host_name(h), 'guests', hostvars[h]['ansible_host']) }}
 {% endfor %}
 

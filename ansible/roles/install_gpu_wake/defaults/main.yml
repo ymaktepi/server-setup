@@ -1,0 +1,20 @@
+gpu_wake_dir: /opt/gpu-wake
+gpu_wake_target_node: proxmox
+gpu_wake_target_vmid: 302
+gpu_wake_api_user: gpu-wake@pam
+
+# Idle shutdown after 30m of no LLM requests / GPU activity
+gpu_wake_idle_timeout: 1800
+# Max wait time for an API client while waking proxmox + gpu VM + loading model
+# (cold boot to Strata ready measured ~230s)
+gpu_wake_wake_timeout: 360
+# Max wait for graceful VM 302 ACPI/guest-agent shutdown before host poweroff
+gpu_wake_shutdown_vm_timeout: 180
+# Delay after proxmox goes offline before sending a queued WOL packet (S5 settle)
+gpu_wake_cooldown_after_off: 15
+# GPU utilization % from nvidia_gpu_exporter above which idle shutdown postpones
+gpu_wake_gpu_busy_threshold: 10
+
+gpu_wake_trigger_hosts:
+  - strata.local-dmz.courgettes.club
+  - ollama.local-dmz.courgettes.club

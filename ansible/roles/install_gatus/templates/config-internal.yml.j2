@@ -29,16 +29,18 @@ alerting:
 
 {# Groups: machines (physical boxes + the VPS), guests (CTs/VMs from tofu),
     sites (public websites), services (internal web UIs, DNS), heartbeat. -#}
-{%- macro ping(name, group, host) %}
+{%- macro ping(name, group, host, alerts=true) %}
   - name: "{{ name }}"
     group: {{ group }}
     url: "icmp://{{ host }}"
     interval: {{ gatus_interval }}
     conditions:
       - "[CONNECTED] == true"
+{% if alerts %}
 {{ alert() }}
+{% endif %}
 {%- endmacro -%}
-{%- macro web(name, group, url, cert=false) %}
+{%- macro web(name, group, url, cert=false, alerts=true) %}
   - name: "{{ name }}"
     group: {{ group }}
     url: "{{ url }}"
@@ -50,14 +52,16 @@ alerting:
 {% if cert %}
       - "[CERTIFICATE_EXPIRATION] > 168h"
 {% endif %}
+{% if alerts %}
 {{ alert() }}
+{% endif %}
 {%- endmacro -%}
 {%- set machines = groups['pvenodes'] + groups['minix'] | default([]) -%}
 {%- set not_guests = machines + groups['infomaniak'] | default([]) -%}
 endpoints:
   # Proxmox nodes, minix, the Synology, the VPS
-{% for h in machines | sort %}
-{{ ping(host_name(h), 'machines', hostvars[h]['ansible_host']) }}
+{% for h in machines | difference(gatus_skip_hosts) | sort %}
+{{ ping(host_name(h), 'machines', hostvars[h]['ansible_host'], alerts=(h not in gatus_no_alert_hosts)) }}
 {% endfor %}
 {% for m in gatus_extra_machines %}
 {{ ping(m.name, 'machines', m.host) }}
@@ -65,8 +69,8 @@ endpoints:
 {{ ping('vps', 'machines', gatus_vps_host) }}
 
   # every CT/VM from tofu (firewalled CTs accept ping from 10.10.0.0/23)
-{% for h in groups['all'] | difference(not_guests) | sort if hostvars[h]['ansible_host'] is defined %}
-{{ ping(host_name(h), 'guests', hostvars[h]['ansible_host']) }}
+{% for h in groups['all'] | difference(not_guests) | difference(gatus_skip_hosts) | sort if hostvars[h]['ansible_host'] is defined %}
+{{ ping(host_name(h), 'guests', hostvars[h]['ansible_host'], alerts=(h not in gatus_no_alert_hosts)) }}
 {% endfor %}
 
   # public websites: the DMZ Traefik's routers that aren't *.local-dmz
@@ -80,7 +84,7 @@ endpoints:
   # internal web UIs (both Traefiks; 401/403/redirects count as up) and DNS
 {% for site, checks in gatus_web_checks.items() %}
 {% for c in checks if site != 'dmz' or c.host.endswith('.local-dmz.courgettes.club') %}
-{{ web(c.host, 'services', 'https://' ~ c.host) }}
+{{ web(c.host, 'services', 'https://' ~ c.host, alerts=(c.router not in gatus_no_alert_routers)) }}
 {% endfor %}
 {% endfor %}
   - name: teamspeak

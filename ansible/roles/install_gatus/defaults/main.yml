@@ -29,7 +29,23 @@ gatus_dns_query: gatus.actual.courgettes.club
 gatus_traefik_configs:
   default: default-config.yml
   dmz: dmz-config.yml
-gatus_skip_routers: []
+# gpu / gpu-wake-status would wake proxmox on every 60s probe; arr is stopped
+gatus_skip_routers:
+  - gpu
+  - gpu-wake-status
+  - arr
+
+# Stopped hosts excluded from ICMP checks altogether
+gatus_skip_hosts:
+  - host_arr_server
+  - host_rsync_backup
+
+# On-demand hosts/routers shown on the internal status page without Telegram alerts
+gatus_no_alert_hosts:
+  - host_main_node
+  - host_gpu
+gatus_no_alert_routers:
+  - proxmox1
 
 # extra public sites (not Traefik routers) for both instances: [{name, url}]
 gatus_public_extra: []

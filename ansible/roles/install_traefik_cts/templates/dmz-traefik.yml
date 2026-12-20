@@ -20,6 +20,9 @@ metrics:
     entryPoint: metrics
 serversTransport:
   insecureSkipVerify: true
+  forwardingTimeouts:
+    # Accommodate cold WOL wake of proxmox + gpu VM (~2-3m) and long Strata prefills
+    responseHeaderTimeout: 3600s
 providers:
   file:
     filename: /config.yml

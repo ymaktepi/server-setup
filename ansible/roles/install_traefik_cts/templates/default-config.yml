@@ -94,6 +94,16 @@ http:
       tls: {}
       service: grafana
 {% endif %}
+{% if 'host_gpu_wake' in hostvars %}
+    gpuControl:
+      entryPoints:
+        - "https"
+      rule: "Host(`gpu.local.courgettes.club`)"
+      middlewares:
+        - default-headers
+      tls: {}
+      service: gpuControl
+{% endif %}
     jellyfin:
       entryPoints:
         - "https"
@@ -238,6 +248,13 @@ http:
       loadBalancer:
         servers:
           - url: "https://{{hostvars['host_monitoring']['ansible_host']}}"
+        passHostHeader: true
+{% endif %}
+{% if 'host_gpu_wake' in hostvars %}
+    gpuControl:
+      loadBalancer:
+        servers:
+          - url: "https://{{hostvars['host_gpu_wake']['ansible_host']}}"
         passHostHeader: true
 {% endif %}
     jellyfin:

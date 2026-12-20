@@ -349,6 +349,29 @@ module "containers" {
       ansible_groups = ["gatus"]
     }
 
+    # Wake-on-request reverse proxy + control UI for the on-demand `proxmox`
+    # GPU node and its `gpu` VM (install_gpu_wake). Lives on VLAN 1 so it can
+    # call the Proxmox API with a least-privilege token without exposing PVE
+    # to the DMZ; traefik_dmz reaches only its :443 LLM proxy vhost (UniFi
+    # policy in network-bole).
+    gpu_wake = {
+      ctid       = 422
+      node       = "proxmox3"
+      image_name = "debian-12-standard_12.12-1_amd64.tar.zst"
+
+      cores  = 1
+      cpus   = 1
+      memory = 512
+      disk   = 8
+
+      vlan         = 1
+      ipv4mode     = "static"
+      ipv4_address = "10.10.0.242/23"
+      ipv4_gateway = "10.10.0.1"
+
+      ansible_groups = ["gpu_wake"]
+    }
+
 
     pocket = {
       ctid        = 500

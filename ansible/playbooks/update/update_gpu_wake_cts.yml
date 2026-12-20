@@ -1,0 +1,14 @@
+# Wake-on-request reverse proxy + control UI for the on-demand `proxmox` GPU
+# node and its `gpu` VM (tofu/core `gpu_wake` CT). Needs
+# `gpu_wake_api_token_name` and `gpu_wake_api_token` in vault.sops.yaml
+# (created via playbooks/pve/pve_gpu_wake.yml).
+- hosts: gpu_wake
+  gather_facts: false
+
+  roles:
+    - update_cts
+    - install_docker_debian
+    - role: install_nginx
+      courgettes_subdomain: "gpu"
+    - install_node_exporter
+    - install_gpu_wake

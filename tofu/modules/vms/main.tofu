@@ -137,7 +137,8 @@ resource "proxmox_virtual_environment_vm" "this" {
   lifecycle {
     # cloud-init only matters at first boot; the disk source only at creation
     # node_name: `node` only places a new VM, HA moves it afterwards
-    ignore_changes = [initialization, disk[0].import_from, node_name]
+    # started: on-demand VMs (e.g. gpu) are started/stopped outside tofu
+    ignore_changes = [initialization, disk[0].import_from, node_name, started]
   }
 }
 

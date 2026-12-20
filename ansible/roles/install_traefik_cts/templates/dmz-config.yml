@@ -125,14 +125,30 @@ http:
     gpu:
       entryPoints:
         - "https"
-      rule: "Host(`ollama.local-dmz.courgettes.club`) || Host(`tabby.local-dmz.courgettes.club`) || Host(`strata.local-dmz.courgettes.club`)"
+      rule: "Host(`ollama.local-dmz.courgettes.club`) || Host(`strata.local-dmz.courgettes.club`)"
       middlewares:
         - local-only
         - default-headers
         - www-to-non-www-redirection
+{% if 'host_gpu_wake' in hostvars %}
+        - gpu-wake
+{% endif %}
       tls:
         certresolver: infomaniak
       service: gpu
+{% if 'host_gpu_wake' in hostvars %}
+    # Polled by the gpu_wake browser loading page without triggering forwardAuth
+    gpu-wake-status:
+      entryPoints:
+        - "https"
+      rule: "(Host(`ollama.local-dmz.courgettes.club`) || Host(`strata.local-dmz.courgettes.club`)) && Path(`/__gpu_wake/status`)"
+      middlewares:
+        - local-only
+        - default-headers
+      tls:
+        certresolver: infomaniak
+      service: gpu-wake
+{% endif %}
     # Public: login is LDAP (lldap on the VPS, jellyfin_users only) inside Jellyfin
     # itself; no Authelia in front, the TV/mobile apps can't do it.
     jellyfin:
@@ -171,11 +187,19 @@ http:
         servers:
           - url: "https://{{hostvars['host_arr_server']['ansible_host']}}"
         passHostHeader: true
+    # Proxied directly to the gpu VM; gpu_wake handles WOL/sleep via forwardAuth
     gpu:
       loadBalancer:
         servers:
-          - url: "https://{{hostvars['host_gpu']['ansible_host']}}"
+          - url: "https://{{ hostvars['host_gpu']['ansible_host'] }}"
         passHostHeader: true
+{% if 'host_gpu_wake' in hostvars %}
+    gpu-wake:
+      loadBalancer:
+        servers:
+          - url: "https://{{ hostvars['host_gpu_wake']['ansible_host'] }}"
+        passHostHeader: true
+{% endif %}
     nextcloud:
       loadBalancer:
         servers:
@@ -242,6 +266,17 @@ http:
           - "10.10.2.0/24"
           - "10.10.5.0/24"
           - "10.20.0.0/23"
+{% if 'host_gpu_wake' in hostvars %}
+
+    # Wakes `proxmox` + `gpu` VM on demand while Traefik proxies all bodies
+    # and SSE/WebSocket streams directly to the gpu VM once awake.
+    gpu-wake:
+      forwardAuth:
+        address: "https://{{ hostvars['host_gpu_wake']['ansible_host'] }}/__gpu_wake/auth"
+        trustForwardHeader: true
+        tls:
+          insecureSkipVerify: true
+{% endif %}
 
     default-headers:
       headers:

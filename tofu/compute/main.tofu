@@ -48,6 +48,8 @@ module "containers" {
       ctid       = 410
       node       = "proxmox"
       image_name = "debian-12-standard_12.2-1_amd64.tar.zst"
+      # stopped for now (stays on proxmox while the GPU node sleeps on demand)
+      started = false
 
       cores  = 1
       cpus   = 1
@@ -73,14 +75,13 @@ module "containers" {
 
     game_server = {
       ctid       = 414
-      node       = "proxmox"
+      node       = "proxmox4"
       image_name = "debian-12-standard_12.2-1_amd64.tar.zst"
-      # stopped for now: node `proxmox` can't hold it next to the 48 GB gpu VM
-      started = true
+      started    = true
 
       cores  = 6
       cpus   = 4
-      memory = 24576
+      memory = 8192
       disk   = 24
 
       vlan         = 5
@@ -107,22 +108,14 @@ module "containers" {
       }
 
       ansible_groups = ["game_server"]
-
-      mounts = [
-        {
-          path      = "/mnt/mounted-raid/"
-          volume    = "hdd-8tb-raid"
-          size      = "200G"
-          read_only = false
-          backup    = false
-        }
-      ]
     }
 
     arr_server = {
       ctid       = 415
       node       = "proxmox"
       image_name = "debian-12-standard_12.2-1_amd64.tar.zst"
+      # stopped for now (stays on proxmox while the GPU node sleeps on demand)
+      started = false
 
       cores        = 4
       cpus         = 4
@@ -234,7 +227,7 @@ module "vms" {
       image        = "debian12"
 
       started = false
-      on_boot = false
+      on_boot = true
 
       machine = "q35"
       hostpci = [

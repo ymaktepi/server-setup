@@ -3,13 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from app.state import WakeManager
 
-CONTROL_HTML = Path(__file__).with_name("control.html").read_text(encoding="utf-8")
+templates = Jinja2Templates(directory=str(Path(__file__).parent))
 
 
 class InhibitRequest(BaseModel):
@@ -22,8 +23,12 @@ def create_control_app(manager: WakeManager) -> FastAPI:
     app = FastAPI(title="GPU Wake Control", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.get("/", response_class=HTMLResponse)
-    async def dashboard() -> HTMLResponse:
-        return HTMLResponse(CONTROL_HTML, headers={"Cache-Control": "no-store"})
+    async def dashboard(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request=request,
+            name="control.html",
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/api/status")
     async def api_status() -> JSONResponse:

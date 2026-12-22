@@ -1,17 +1,17 @@
 from __future__ import annotations
 
-import html
 import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
+from fastapi.templating import Jinja2Templates
 
 from app.state import WakeManager
 
 logger = logging.getLogger("gpu_wake.auth")
 
-LOADING_HTML = Path(__file__).with_name("loading.html").read_text(encoding="utf-8")
+templates = Jinja2Templates(directory=str(Path(__file__).parent))
 
 
 def _strip_port(host: str) -> str:
@@ -31,15 +31,6 @@ def _wants_html(request: Request) -> bool:
         return False
     accept = request.headers.get("accept", "")
     return "text/html" in accept.lower()
-
-
-def _render_loading_page(host: str) -> str:
-    safe_host = html.escape(host)
-    service_label = html.escape(host.split(".")[0].capitalize())
-    return (
-        LOADING_HTML.replace("{{service_label}}", service_label)
-        .replace("{{host}}", safe_host)
-    )
 
 
 def create_proxy_app(manager: WakeManager) -> FastAPI:
@@ -67,8 +58,13 @@ def create_proxy_app(manager: WakeManager) -> FastAPI:
 
         await manager.trigger_wake(client_ip)
         if _wants_html(request):
-            return HTMLResponse(
-                content=_render_loading_page(host),
+            return templates.TemplateResponse(
+                request=request,
+                name="loading.html",
+                context={
+                    "host": host,
+                    "service_label": host.split(".")[0].capitalize(),
+                },
                 status_code=503,
                 headers={"Cache-Control": "no-store", "Retry-After": "5"},
             )

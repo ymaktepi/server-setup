@@ -13,6 +13,7 @@
 - import_playbook: update/update_gpu_wake_cts.yml
 - import_playbook: update/update_node_exporter.yml
 - import_playbook: update/update_monitoring_cts.yml
+- import_playbook: update/update_immich.yml
 - import_playbook: pve/update_pve.yml
 - import_playbook: update/update_rsync_backup_cts.yml
 - import_playbook: update/update_arr.yml

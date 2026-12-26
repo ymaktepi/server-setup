@@ -8,6 +8,7 @@
     - pvenodes
     - minix
     - gpu
+    - immich
   gather_facts: false
   become: true
   ignore_unreachable: true
@@ -15,7 +16,7 @@
     - install_node_exporter
 
 # Terraform-managed CTs, reached as root
-- hosts: all:!pvenodes:!minix:!infomaniak:!gpu:!localhost
+- hosts: all:!pvenodes:!minix:!infomaniak:!gpu:!immich:!localhost
   gather_facts: false
   ignore_unreachable: true
   roles:

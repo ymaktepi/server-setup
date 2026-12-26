@@ -430,3 +430,41 @@ module "containers" {
     }
   }
 }
+
+module "vms" {
+  source = "../modules/vms"
+
+  images = {
+    debian12 = {
+      url       = "https://cloud.debian.org/images/cloud/bookworm/20260923-2610/debian-12-generic-amd64-20260923-2610.qcow2"
+      checksum  = "b789a983661b93ae280dcebbcecc425e7a05f15ab4a60d08e0bf130759a4f84dd26de39bd0e77e33b3f513910e5c5e84bdb335324b5138b4c43a0899a1733455"
+      file_name = "core-debian-12-generic-amd64-20260923-2610.qcow2"
+    }
+  }
+
+  vms = {
+    # Immich (install_immich): dedicated VM rather than an LXC so Docker +
+    # direct Synology CIFS mounts run natively without root@pam bind mounts.
+    immich = {
+      vmid = 303
+      node = "proxmox2"
+
+      cores        = 4
+      memory       = 8192 # Immich recommended with ML enabled
+      disk_size    = 64   # local SSD: OS, Docker images, Postgres/VectorChord, ML cache, thumbs & encoded-video
+      datastore_id = "m2-noraid"
+      image        = "debian12"
+
+      started = true
+      on_boot = true
+
+      vlan         = 1
+      ipv4mode     = "static"
+      ipv4_address = "10.10.0.241/23"
+      ipv4_gateway = "10.10.0.1"
+
+      ansible_groups = ["immich"]
+      ansible_vars   = [{ key = "ansible_user", value = "ansible" }]
+    }
+  }
+}

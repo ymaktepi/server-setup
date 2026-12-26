@@ -8,12 +8,19 @@ authelia_groups:
   - name: netbird_users
   # Becomes NetBird's `netbird_admins` group at login: full access to the mesh
   - name: netbird_admins
+  # Authelia's OIDC policy for Immich only lets in members of this
+  - name: immich_users
 
 # Where Authelia may send NetBird logins back to: the embedded IdP's single
 # callback (the connector travels in `state`, not in the path, despite what
 # NetBird's docs say).
 netbird_oidc_redirect_uris:
   - 'https://netbird.courgettes.club/oauth2/callback'
+
+immich_oidc_redirect_uris:
+  - 'https://immich.local.courgettes.club/auth/login'
+  - 'https://immich.local.courgettes.club/user-settings'
+  - 'app.immich:///oauth-callback'
 
 # list of the users to be created in authelia
 #
@@ -54,6 +61,7 @@ lldap_users:
       - jellyfin_admins
       - netbird_users
       - netbird_admins
+      - immich_users
   - id: lulu
     displayName: Lulu
     groups:

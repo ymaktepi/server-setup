@@ -32,6 +32,9 @@ variable "images" {
     url                = string
     checksum           = string
     checksum_algorithm = optional(string, "sha512")
+    # Optional override when multiple stacks download the same cloud image
+    # onto a shared datastore (overwrite = false).
+    file_name = optional(string)
   }))
   default = {}
 }

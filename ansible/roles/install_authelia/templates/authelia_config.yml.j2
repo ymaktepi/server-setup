@@ -102,6 +102,11 @@ identity_providers:
         rules:
           - policy: 'two_factor'
             subject: 'group:netbird_users'
+      immich:
+        default_policy: 'deny'
+        rules:
+          - policy: 'two_factor'
+            subject: 'group:immich_users'
     # NetBird's embedded IdP (Dex) fails on an ID token without `name`, and
     # Authelia only puts the bare minimum in it unless told otherwise.
     claims_policies:
@@ -132,4 +137,25 @@ identity_providers:
         response_types:
           - 'code'
         # what Dex sends
+        token_endpoint_auth_method: 'client_secret_basic'
+      - client_id: 'immich'
+        client_name: 'Immich'
+        # pbkdf2 digest of immich_oauth_client_secret
+        client_secret: '{{ authelia_oidc_immich_client_secret_digest }}'
+        public: false
+        authorization_policy: 'immich'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris: {{ immich_oidc_redirect_uris | to_json }}
+        scopes:
+          - 'openid'
+          - 'profile'
+          - 'email'
+        grant_types:
+          - 'authorization_code'
+        response_types:
+          - 'code'
+        access_token_signed_response_alg: 'RS256'
+        id_token_signed_response_alg: 'RS256'
+        userinfo_signed_response_alg: 'none'
         token_endpoint_auth_method: 'client_secret_basic'

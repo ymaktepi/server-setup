@@ -104,6 +104,16 @@ http:
       tls: {}
       service: gpuControl
 {% endif %}
+{% if 'host_immich' in hostvars %}
+    immich:
+      entryPoints:
+        - "https"
+      rule: "Host(`immich.local.courgettes.club`)"
+      middlewares:
+        - default-headers
+      tls: {}
+      service: immich
+{% endif %}
     jellyfin:
       entryPoints:
         - "https"
@@ -255,6 +265,13 @@ http:
       loadBalancer:
         servers:
           - url: "https://{{hostvars['host_gpu_wake']['ansible_host']}}"
+        passHostHeader: true
+{% endif %}
+{% if 'host_immich' in hostvars %}
+    immich:
+      loadBalancer:
+        servers:
+          - url: "https://{{hostvars['host_immich']['ansible_host']}}"
         passHostHeader: true
 {% endif %}
     jellyfin:

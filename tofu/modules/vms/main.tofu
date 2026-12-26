@@ -18,7 +18,7 @@ resource "proxmox_download_file" "image" {
   datastore_id       = var.image_datastore
   node_name          = var.download_node
   url                = each.value.url
-  file_name          = basename(each.value.url)
+  file_name          = coalesce(each.value.file_name, basename(each.value.url))
   checksum           = each.value.checksum
   checksum_algorithm = each.value.checksum_algorithm
   overwrite          = false

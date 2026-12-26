@@ -1,0 +1,14 @@
+# Immich on the immich Debian VM (tofu/core). Needs immich_smb_password,
+# immich_db_password, and immich_oauth_client_secret in vault.sops.yaml.
+- hosts:
+    - immich
+  gather_facts: false
+  become: true
+
+  roles:
+    - update_cts
+    - install_docker_debian
+    - role: install_nginx
+      courgettes_subdomain: "immich"
+    - install_node_exporter
+    - install_immich

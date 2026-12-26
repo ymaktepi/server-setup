@@ -1,0 +1,14 @@
+immich_dir: /opt/immich
+immich_version: v4.0.1
+immich_valkey_image: "docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7"
+immich_postgres_image: "ghcr.io/immich-app/postgres:19-vectorchord1.5.0"
+
+immich_smb_share: "//10.10.0.252/immich"
+immich_smb_user: "immich"
+immich_smb_mount: "/mnt/immich"
+immich_smb_cred_file: "/etc/smb-immich.cred"
+
+immich_domain: "immich.local.courgettes.club"
+immich_oidc_issuer_url: "https://sso.courgettes.club"
+immich_oidc_client_id: "immich"
+immich_oidc_button_text: "Login with Courgettes SSO"

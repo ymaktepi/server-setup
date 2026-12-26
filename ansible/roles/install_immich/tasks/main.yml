@@ -1,0 +1,119 @@
+- name: Install CIFS utilities
+  ansible.builtin.apt:
+    name:
+      - cifs-utils
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+- name: Write Synology SMB credentials
+  no_log: true
+  ansible.builtin.copy:
+    dest: "{{ immich_smb_cred_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+    content: |
+      username={{ immich_smb_user }}
+      password={{ immich_smb_password }}
+
+- name: Create SMB mount point
+  ansible.builtin.file:
+    path: "{{ immich_smb_mount }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Mount Synology SMB share for Immich media
+  ansible.posix.mount:
+    path: "{{ immich_smb_mount }}"
+    src: "{{ immich_smb_share }}"
+    fstype: cifs
+    opts: "credentials={{ immich_smb_cred_file }},vers=3.0,uid=0,gid=0,dir_mode=0755,file_mode=0644,iocharset=utf8,_netdev,nofail"
+    state: mounted
+
+- name: Verify Synology SMB share is mounted
+  ansible.builtin.command: "mountpoint -q {{ immich_smb_mount }}"
+  changed_when: false
+
+- name: Create docker.service systemd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/docker.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Wait for Immich SMB mount before starting Docker on boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/docker.service.d/immich-mount.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      RequiresMountsFor={{ immich_smb_mount }}
+  register: docker_immich_dropin
+
+- name: Reload systemd after docker.service drop-in change
+  when: docker_immich_dropin.changed
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Create local SSD directories for Immich
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ immich_dir }}"
+    - "{{ immich_dir }}/postgres"
+    - "{{ immich_dir }}/thumbs"
+    - "{{ immich_dir }}/encoded-video"
+    - "{{ immich_dir }}/cache"
+
+- name: Create Docker Compose for Immich
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ immich_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create Immich .env file
+  no_log: true
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ immich_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Start Immich stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ immich_dir }}"
+    pull: policy
+    recreate: auto
+    state: present
+
+- name: Create nginx conf
+  ansible.builtin.template:
+    src: immich-nginx.conf
+    dest: /etc/nginx/sites-available/immich-nginx.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable nginx conf
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/immich-nginx.conf
+    dest: /etc/nginx/sites-enabled/immich-nginx.conf
+    state: link
+
+- name: Restart nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted

@@ -47,8 +47,6 @@ netbird_setup_keys:
 gatus_telegram_token: ENC[AES256_GCM,data:AtBDZqQldMymJ2rInG2Tub7NFO8Xwl7JYHMvSmQ/U25spnLjSpNIud+wj8is,iv:cmcfJKs9IxCijem1C9p85zqUk1HJjDuDNEv1ZyIUByw=,tag:UBLkx4KaC+LtYQkMtFZy+Q==,type:str]
 gatus_telegram_chat_id: ENC[AES256_GCM,data:TYJbKX5Obkc=,iv:Tkslz4Uw0xyxNG/BHOHChby1l1sTTt34DwaUWAB8etA=,tag:9y1sLl0Et/zXAQya7CD8XA==,type:str]
 gatus_healthchecks_url: ENC[AES256_GCM,data:RzboiLxsRQEkjfp5qjBWggOZR8TKyq4NHTLkY2+rCqzy8xhkwAXgMPeIs194kLemjxyvbtpdCZ4=,iv:LlKUba+wcKg+03fKrp5PdSoN38z3NqpJkEamfyqsHkg=,tag:NGVcFmwXHFEZGVpqpDI/+w==,type:str]
-ark_server_password: ENC[AES256_GCM,data:MBv88nF+lAAKpD68TzVm3AKGHmBlJvdG,iv:hP3WlvcdXj1yUZ4yet0fBuU3IUaJqEp8JM4IooONYxM=,tag:H4syhxRAuFpXfkbtRz4puw==,type:str]
-ark_admin_password: ENC[AES256_GCM,data:rdGNUIGnG8kF7o+NKXijiOef/NITvH49,iv:4VFDNlyctT6POaRJi+a5QxBSEMQPwBGMh4Si+EA82GQ=,tag:+YOL5hECSl9pxAvTNpfPAA==,type:str]
 gpu_wake_api_token_name: ENC[AES256_GCM,data:MSeRA1ZRLJX79g==,iv:DyAHlcR3DhI8h3MSFIP/5S0zD+DJv7YBUSjk3PXcmPc=,tag:KESY2mtt3IJyE1c3xecnuQ==,type:str]
 gpu_wake_api_token: ENC[AES256_GCM,data:oxo0UZtMpXyeZi3enZCaqClTfBzBhxz2RpytP21OOAmpIdGB,iv:23yR7sOA48f1qQ+/lOAQKxaMJNXP78anRo20UVktM6o=,tag:p7im+qe5t6igPPTVnRn8Gg==,type:str]
 immich_smb_password: ENC[AES256_GCM,data:ugwiqqDDVvl/g1pBpC1AoF47JA==,iv:kBjOXk+2/A1ZOEp2VQZcI2PR+DKqnnp8Th7f2SdNVus=,tag:z9a3GqbV2AszbSWsVl9eJQ==,type:str]

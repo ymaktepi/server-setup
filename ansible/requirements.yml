@@ -1,2 +1,24 @@
+# Pinned directly to upstream GitHub repositories (commit SHAs of pre-2026-12-07
+# release tags) so collection installation never queries galaxy.ansible.com.
+#
+# Install without contacting Ansible Galaxy:
+#   ansible-galaxy collection install -r requirements.yml --no-deps
 collections:
-  - name: community.sops
+  - name: https://github.com/ansible-collections/community.sops.git
+    type: git
+    version: 65f80cb865f1ca44df8fa8a68702ef81b90fab01  # 2.2.7
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: e54b8bf68f583f2324861a8cb113d4f1bb20f3de  # 2.1.0
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: bacb512e0a8f45927a93c2176a7a26a3ddb8d63c  # 5.0.5
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 5f70dd8678885157cb186e8b64382a30cab3e12f  # 1.1.5 (required by community.docker)
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: e9064bbf9740fccd6e201c200076bfed73242bfc  # 12.3.0
+  - name: https://github.com/ansible-collections/community.proxmox.git
+    type: git
+    version: b304d98753954c9b263b38164b35959f10d882e3  # 1.5.0

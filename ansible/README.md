@@ -9,6 +9,17 @@ and [here](https://www.techtutorials.tv/sections/promox/automate-vm-creation-on-
 ansible all -m apt -a "upgrade=yes update_cache=yes cache_valid_time=86400" --become
 ```
 
+## Collections
+
+Required collections are pinned directly to upstream GitHub commit SHAs in
+`requirements.yml` so installation does not depend on `galaxy.ansible.com`.
+When setting up a fresh machine (or running `ansible-core` without the full
+`ansible` community bundle), install them without contacting Galaxy:
+
+```bash
+ansible-galaxy collection install -r requirements.yml --no-deps
+```
+
 ## Password management
 
 Secrets are sops+age encrypted, sharing the same age identity and root-level

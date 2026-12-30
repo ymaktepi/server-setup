@@ -52,3 +52,25 @@ resource "unifi_firewall_policy" "dns_to_bole" {
     port               = "53"
   }
 }
+
+# Christmas display (Guest, Restricted zone) accesses Sarah's NAS (Default,
+# Internal zone) over Synology WebDAV (HTTP 5005, HTTPS 5006).
+resource "unifi_firewall_policy" "christmas_display_to_sarah_nas" {
+  name                 = "Allow Christmas Display to Sarah's NAS (WebDAV)"
+  action               = "ALLOW"
+  protocol             = "tcp"
+  create_allow_respond = true
+
+  source = {
+    zone_id         = local.zone_ids["Restricted"]
+    matching_target = "IP"
+    ips             = ["10.20.3.2"] # christmas_display
+  }
+  destination = {
+    zone_id            = local.zone_ids["Internal"]
+    matching_target    = "IP"
+    ips                = ["10.20.0.200"] # sarah_nas
+    port_matching_type = "SPECIFIC"
+    port               = "5005,5006"
+  }
+}

@@ -1,0 +1,17 @@
+services:
+  dvinyl:
+    image: {{ dvinyl_image }}
+    container_name: dvinyl
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:3099:3099
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/public/uploads
+    env_file:
+      - .env
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "2"

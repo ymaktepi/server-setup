@@ -1,0 +1,14 @@
+# DVinyl on the dvinyl DMZ CT (tofu/core), served publicly at
+# vinyl.courgettes.club via traefik_dmz with Authelia OIDC SSO.
+# Needs dvinyl_oidc_client_secret in vault.sops.yaml (and its pbkdf2 digest
+# as authelia_oidc_dvinyl_client_secret_digest for update_infomaniak.yml).
+- hosts: dvinyl
+  gather_facts: false
+
+  roles:
+    - update_cts
+    - install_docker_debian
+    - role: install_nginx
+      courgettes_subdomain: "vinyl"
+    - install_node_exporter
+    - install_dvinyl

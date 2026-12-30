@@ -24,9 +24,10 @@ module "site" {
   upstream_lan = { name = "Wingo", cidr = "192.168.0.0/24" }
 
   clients = {
-    nico_pi    = { mac = "2c:cf:67:30:48:c5", name = "nico-pi", fixed_ip = "10.20.0.11", dns = "pi.nico" } # Home Assistant
-    sarah_nas  = { mac = "00:11:32:3d:1f:48", name = "sarah-nas", fixed_ip = "10.20.0.200", dns = "nas.sarah" }
-    prusa_mini = { mac = "08:3a:8d:ce:16:db", fixed_ip = "10.20.3.195", dns = "prusa.nico" }
+    nico_pi           = { mac = "2c:cf:67:30:48:c5", name = "nico-pi", fixed_ip = "10.20.0.11", dns = "pi.nico" } # Home Assistant
+    sarah_nas         = { mac = "00:11:32:3d:1f:48", name = "sarah-nas", fixed_ip = "10.20.0.200", dns = "nas.sarah" }
+    prusa_mini        = { mac = "08:3a:8d:ce:16:db", fixed_ip = "10.20.3.195", dns = "prusa.nico" }
+    christmas_display = { mac = "2c:cf:67:de:83:e6", name = "christmas-display", fixed_ip = "10.20.3.2", dns = "christmas-display.sarah" } # Guest
 
     # This laptop, fixed at .20/.21 on both sites so the other site's VPN
     # allows can match it.

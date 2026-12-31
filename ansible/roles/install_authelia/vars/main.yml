@@ -75,3 +75,7 @@ lldap_users:
     displayName: Lulu
     groups:
       - jellyfin_users
+  - id: josiane
+    displayName: Josiane
+    groups:
+      - dvinyl_users

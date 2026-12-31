@@ -1,5 +1,5 @@
 dvinyl_dir: /opt/dvinyl
-dvinyl_image: ghcr.io/kyonew/dvinyl:latest
+dvinyl_image: ghcr.io/kyonew/dvinyl:4.1.0
 
 dvinyl_domain: "vinyl.courgettes.club"
 dvinyl_oidc_issuer_url: "https://sso.courgettes.club"

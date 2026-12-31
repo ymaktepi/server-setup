@@ -110,7 +110,7 @@ identity_providers:
       dvinyl:
         default_policy: 'deny'
         rules:
-          - policy: 'two_factor'
+          - policy: 'one_factor'
             subject: 'group:dvinyl_users'
     # NetBird's embedded IdP (Dex) fails on an ID token without `name`, and
     # Authelia only puts the bare minimum in it unless told otherwise.

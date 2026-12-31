@@ -79,3 +79,7 @@ lldap_users:
     displayName: Josiane
     groups:
       - dvinyl_users
+  - id: megaturbo
+    displayName: Megaturbo
+    groups:
+      - dvinyl_users

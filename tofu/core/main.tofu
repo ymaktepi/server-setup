@@ -201,8 +201,8 @@ module "containers" {
           { type = "in", macro = "SSH", source = local.fw_admin, comment = "admin SSH" },
           { type = "in", macro = "Ping", source = "10.10.0.0/23", comment = "ping from Default" },
           { type = "in", proto = "tcp", dport = "8082,9100", source = local.fw_monitoring, comment = "metrics (traefik, node_exporter)" },
-          # websites, arr_server, gpu, nextcloud, pocket
-          { type = "out", proto = "tcp", dport = "443", dest = "10.10.5.249,10.10.5.247,10.10.5.102,10.10.5.246,10.10.5.100", comment = "backends" },
+          # websites, arr_server, gpu, nextcloud, pocket, dvinyl
+          { type = "out", proto = "tcp", dport = "443", dest = "10.10.5.249,10.10.5.247,10.10.5.102,10.10.5.246,10.10.5.100,10.10.5.245", comment = "backends" },
           { type = "out", action = "DROP", dest = local.fw_dmz, comment = "rest of the DMZ" },
         ]
       }
@@ -370,6 +370,38 @@ module "containers" {
       ipv4_gateway = "10.10.0.1"
 
       ansible_groups = ["gpu_wake"]
+    }
+
+    # DVinyl (install_dvinyl): physical media collection manager, served
+    # publicly at vinyl.courgettes.club via traefik_dmz, OIDC SSO via Authelia.
+    dvinyl = {
+      ctid       = 423
+      node       = "proxmox4"
+      image_name = "debian-12-standard_12.12-1_amd64.tar.zst"
+
+      cores  = 2
+      cpus   = 2
+      memory = 1024
+      disk   = 16
+
+      vlan         = 5
+      ipv4mode     = "static"
+      ipv4_address = "10.10.5.245/24"
+      ipv4_gateway = "10.10.5.1"
+
+      # Only traefik_dmz serves it; everything else in the DMZ is cut off in
+      # both directions.
+      firewall = {
+        rules = [
+          { type = "in", proto = "tcp", dport = "443", source = "10.10.5.250", comment = "core: traefik_dmz" },
+          { type = "in", macro = "SSH", source = local.fw_admin, comment = "admin SSH" },
+          { type = "in", macro = "Ping", source = "10.10.0.0/23", comment = "ping from Default" },
+          { type = "in", proto = "tcp", dport = "9100", source = local.fw_monitoring, comment = "node_exporter" },
+          { type = "out", action = "DROP", dest = local.fw_dmz, comment = "rest of the DMZ" },
+        ]
+      }
+
+      ansible_groups = ["dvinyl"]
     }
 
 

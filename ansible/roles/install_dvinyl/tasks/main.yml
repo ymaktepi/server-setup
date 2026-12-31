@@ -1,0 +1,93 @@
+- name: Create DVinyl directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ dvinyl_dir }}", mode: '0755' }
+    - { path: "{{ dvinyl_dir }}/data", mode: '0755' }
+    - { path: "{{ dvinyl_dir }}/uploads", mode: '0755' }
+    - { path: "{{ dvinyl_dir }}/secrets", mode: '0700' }
+
+- name: Generate PASSJWT secret if missing
+  ansible.builtin.shell: "openssl rand -hex 32 > {{ dvinyl_dir }}/secrets/passjwt"
+  args:
+    creates: "{{ dvinyl_dir }}/secrets/passjwt"
+
+- name: Generate SESSION_SECRET if missing
+  ansible.builtin.shell: "openssl rand -hex 32 > {{ dvinyl_dir }}/secrets/session_secret"
+  args:
+    creates: "{{ dvinyl_dir }}/secrets/session_secret"
+
+- name: Generate SETUP_TOKEN if missing
+  ansible.builtin.shell: "openssl rand -hex 16 > {{ dvinyl_dir }}/secrets/setup_token"
+  args:
+    creates: "{{ dvinyl_dir }}/secrets/setup_token"
+
+- name: Ensure DVinyl secrets have restricted permissions
+  ansible.builtin.file:
+    path: "{{ dvinyl_dir }}/secrets/{{ item }}"
+    owner: root
+    group: root
+    mode: '0600'
+  loop:
+    - passjwt
+    - session_secret
+    - setup_token
+
+- name: Read DVinyl local secrets
+  no_log: true
+  ansible.builtin.slurp:
+    src: "{{ dvinyl_dir }}/secrets/{{ item }}"
+  loop:
+    - passjwt
+    - session_secret
+    - setup_token
+  register: dvinyl_secrets
+
+- name: Create Docker Compose for DVinyl
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ dvinyl_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create DVinyl .env file
+  no_log: true
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ dvinyl_dir }}/.env"
+    owner: root
+    group: root
+    mode: '0600'
+  vars:
+    dvinyl_passjwt: "{{ dvinyl_secrets.results[0].content | b64decode | trim }}"
+    dvinyl_session_secret: "{{ dvinyl_secrets.results[1].content | b64decode | trim }}"
+    dvinyl_setup_token: "{{ dvinyl_secrets.results[2].content | b64decode | trim }}"
+
+- name: Refresh docker for DVinyl
+  ansible.builtin.include_tasks: refresh_docker_compose.yml
+  vars:
+    compose_project_dir: "{{ dvinyl_dir }}"
+
+- name: Create nginx conf
+  ansible.builtin.template:
+    src: dvinyl-nginx.conf
+    dest: /etc/nginx/sites-available/dvinyl-nginx.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable nginx conf
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/dvinyl-nginx.conf
+    dest: /etc/nginx/sites-enabled/dvinyl-nginx.conf
+    state: link
+
+- name: Restart nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted

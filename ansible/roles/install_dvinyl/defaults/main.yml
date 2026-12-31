@@ -1,0 +1,9 @@
+dvinyl_dir: /opt/dvinyl
+dvinyl_image: ghcr.io/kyonew/dvinyl:4.1.0
+
+dvinyl_domain: "vinyl.courgettes.club"
+dvinyl_oidc_issuer_url: "https://sso.courgettes.club"
+dvinyl_oidc_client_id: "dvinyl"
+dvinyl_oidc_button_label: "Login with Courgettes SSO"
+dvinyl_oidc_allowed_group: "dvinyl_users"
+dvinyl_oidc_admin_group: "dvinyl_admins"

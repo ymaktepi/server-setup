@@ -10,6 +10,10 @@ authelia_groups:
   - name: netbird_admins
   # Authelia's OIDC policy for Immich only lets in members of this
   - name: immich_users
+  # Authelia's OIDC policy for DVinyl only lets in members of dvinyl_users;
+  # dvinyl_admins grants instance admin rights inside DVinyl.
+  - name: dvinyl_users
+  - name: dvinyl_admins
 
 # Where Authelia may send NetBird logins back to: the embedded IdP's single
 # callback (the connector travels in `state`, not in the path, despite what
@@ -21,6 +25,9 @@ immich_oidc_redirect_uris:
   - 'https://immich.local.courgettes.club/auth/login'
   - 'https://immich.local.courgettes.club/user-settings'
   - 'app.immich:///oauth-callback'
+
+dvinyl_oidc_redirect_uris:
+  - 'https://vinyl.courgettes.club/login/oidc/callback'
 
 # list of the users to be created in authelia
 #
@@ -62,7 +69,13 @@ lldap_users:
       - netbird_users
       - netbird_admins
       - immich_users
+      - dvinyl_users
+      - dvinyl_admins
   - id: lulu
     displayName: Lulu
     groups:
       - jellyfin_users
+  - id: josiane
+    displayName: Josiane
+    groups:
+      - dvinyl_users

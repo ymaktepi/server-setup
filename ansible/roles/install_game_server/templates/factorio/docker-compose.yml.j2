@@ -1,0 +1,18 @@
+services:
+  factorio:
+    image: factoriotools/factorio
+    ports:
+      - "{{ item.port }}:{{ item.port }}/udp"
+      - "{{ item.rcon_port }}:{{ item.rcon_port }}/tcp"
+    environment:
+      DLC_SPACE_AGE: "{{ item.dlc_space_age | default(true) | lower }}"
+{% if item.port != 34197 %}
+      PORT: "{{ item.port }}"
+{% endif %}
+{% if item.rcon_port != 27015 %}
+      RCON_PORT: "{{ item.rcon_port }}"
+{% endif %}
+    volumes:
+      # for bigger games, go to the mounted HDD space
+      - ./data:/factorio
+    restart: always

@@ -89,12 +89,14 @@ module "containers" {
       ipv4_address = "10.10.5.248/24"
       ipv4_gateway = "10.10.5.1"
 
-      # Game ports from anywhere; RCON (Factorio 27015/tcp, ARK 27020/tcp) from Default
+      # Game ports from anywhere; RCON (Factorio 27015/27016/tcp, ARK 27020/tcp) from Default
       # only, even though Factorio's port forward exposes 27015. Nothing into the DMZ.
       firewall = {
         rules = [
           { type = "in", proto = "udp", dport = "34197", comment = "factorio" },
           { type = "in", proto = "tcp", dport = "27015", source = "10.10.0.0/23", comment = "factorio RCON" },
+          { type = "in", proto = "udp", dport = "4242", comment = "factorio 2" },
+          { type = "in", proto = "tcp", dport = "27016", source = "10.10.0.0/23", comment = "factorio 2 RCON" },
           { type = "in", proto = "tcp", dport = "7777", comment = "satisfactory" },
           { type = "in", proto = "udp", dport = "7777", comment = "satisfactory" },
           { type = "in", proto = "udp", dport = "7778", comment = "ark" },

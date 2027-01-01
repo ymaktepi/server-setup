@@ -1,5 +1,5 @@
 {
-  "name": "Courgettes Game",
+  "name": "{{ item.server_name | default('Courgettes Game') }}",
   "description": "Courgettes",
   "tags": [],
 

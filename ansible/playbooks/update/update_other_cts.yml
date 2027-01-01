@@ -22,6 +22,15 @@
   roles:
     - role: install_game_server
       install_factorio: true
+      factorio_instances:
+        - dir: /opt/factorio
+          port: 34197
+          rcon_port: 27015
+          dlc_space_age: true
+        - dir: /opt/factorio-2
+          port: 4242
+          rcon_port: 27016
+          dlc_space_age: true
       install_satisfactory: false
       install_arksurvivalascended: true
 

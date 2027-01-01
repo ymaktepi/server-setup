@@ -1,0 +1,5 @@
+factorio_instances:
+  - dir: /opt/factorio
+    port: 34197
+    rcon_port: 27015
+    dlc_space_age: true

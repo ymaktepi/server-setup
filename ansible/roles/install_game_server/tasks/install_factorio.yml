@@ -1,35 +1,41 @@
-- name: Create /opt/factorio/data/config
+- name: Create Factorio data/config directories
   ansible.builtin.file:
-    path: /opt/factorio/data/config
+    path: "{{ item.dir }}/data/config"
     state: directory
     mode: '0755'
+  loop: "{{ factorio_instances }}"
 
 - name: Create Docker Compose for Factorio
-  copy:
-    src: factorio/docker-compose.yml
-    dest: '/opt/factorio/docker-compose.yml'
+  ansible.builtin.template:
+    src: factorio/docker-compose.yml.j2
+    dest: "{{ item.dir }}/docker-compose.yml"
     mode: '0644'
+  loop: "{{ factorio_instances }}"
 
 - name: Create map-gen-settings.json
-  copy:
+  ansible.builtin.copy:
     src: factorio/map-gen-settings.json
-    dest: '/opt/factorio/data/config/map-gen-settings.json'
+    dest: "{{ item.dir }}/data/config/map-gen-settings.json"
     mode: '0644'
+  loop: "{{ factorio_instances }}"
 
 - name: Create map-settings.json
-  copy:
+  ansible.builtin.copy:
     src: factorio/map-settings.json
-    dest: '/opt/factorio/data/config/map-settings.json'
+    dest: "{{ item.dir }}/data/config/map-settings.json"
     mode: '0644'
+  loop: "{{ factorio_instances }}"
 
 - name: Create server-settings.json
-  template:
+  ansible.builtin.template:
     src: factorio/server-settings.json
-    dest: '/opt/factorio/data/config/server-settings.json'
+    dest: "{{ item.dir }}/data/config/server-settings.json"
     mode: '0644'
+  loop: "{{ factorio_instances }}"
 
 - name: Run `docker-compose up` for factorio
   community.docker.docker_compose_v2:
-    project_src: /opt/factorio
+    project_src: "{{ item.dir }}"
+  loop: "{{ factorio_instances }}"
 
 

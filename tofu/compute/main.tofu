@@ -81,7 +81,7 @@ module "containers" {
 
       cores  = 6
       cpus   = 4
-      memory = 8192
+      memory = 22528
       disk   = 24
 
       vlan         = 5
@@ -108,6 +108,16 @@ module "containers" {
       }
 
       ansible_groups = ["game_server"]
+
+      mounts = [
+        {
+          path      = "/mnt/mounted-raid/"
+          volume    = "m2-noraid"
+          size      = "200G"
+          read_only = false
+          backup    = false
+        }
+      ]
     }
 
     arr_server = {

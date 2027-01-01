@@ -73,55 +73,6 @@ module "containers" {
       ]
     }
 
-    game_server = {
-      ctid       = 414
-      node       = "proxmox4"
-      image_name = "debian-12-standard_12.2-1_amd64.tar.zst"
-      started    = true
-
-      cores  = 6
-      cpus   = 4
-      memory = 22528
-      disk   = 24
-
-      vlan         = 5
-      ipv4mode     = "static"
-      ipv4_address = "10.10.5.248/24"
-      ipv4_gateway = "10.10.5.1"
-
-      # Game ports from anywhere; RCON (Factorio 27015/27016/tcp, ARK 27020/tcp) from Default
-      # only, even though Factorio's port forward exposes 27015. Nothing into the DMZ.
-      firewall = {
-        rules = [
-          { type = "in", proto = "udp", dport = "34197", comment = "factorio" },
-          { type = "in", proto = "tcp", dport = "27015", source = "10.10.0.0/23", comment = "factorio RCON" },
-          { type = "in", proto = "udp", dport = "4242", comment = "factorio 2" },
-          { type = "in", proto = "tcp", dport = "27016", source = "10.10.0.0/23", comment = "factorio 2 RCON" },
-          { type = "in", proto = "tcp", dport = "7777", comment = "satisfactory" },
-          { type = "in", proto = "udp", dport = "7777", comment = "satisfactory" },
-          { type = "in", proto = "udp", dport = "7778", comment = "ark" },
-          { type = "in", proto = "tcp", dport = "27020", source = "10.10.0.0/23", comment = "ark RCON" },
-          { type = "in", macro = "SSH", source = local.fw_admin, comment = "admin SSH" },
-          { type = "in", macro = "SSH", source = "10.10.5.252", comment = "core: jumphost" },
-          { type = "in", macro = "Ping", source = "10.10.0.0/23", comment = "ping from Default" },
-          { type = "in", proto = "tcp", dport = "9100", source = local.fw_monitoring, comment = "node_exporter" },
-          { type = "out", action = "DROP", dest = local.fw_dmz, comment = "rest of the DMZ" },
-        ]
-      }
-
-      ansible_groups = ["game_server"]
-
-      mounts = [
-        {
-          path      = "/mnt/mounted-raid/"
-          volume    = "m2-noraid"
-          size      = "200G"
-          read_only = false
-          backup    = false
-        }
-      ]
-    }
-
     arr_server = {
       ctid       = 415
       node       = "proxmox"
